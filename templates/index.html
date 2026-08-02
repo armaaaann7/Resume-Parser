@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Upload Resumes{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <h1>Parse resumes into structured data</h1>
+    <p>Upload PDF or DOCX resumes and get contact info, skills, experience, and
+       education extracted automatically. Max {{ 10 }}MB per file.</p>
+  </section>
+
+  <section class="upload-card">
+    <form action="{{ url_for('parse') }}" method="post" enctype="multipart/form-data">
+      <label for="resumes" class="dropzone">
+        <input type="file" id="resumes" name="resumes" accept=".pdf,.docx" multiple required>
+        <span class="dropzone-text">
+          <strong>Click to choose files</strong> or drag and drop<br>
+          PDF or DOCX &middot; multiple files supported
+        </span>
+      </label>
+      <div id="file-list" class="file-list"></div>
+      <button type="submit" class="btn btn-primary">Parse Resumes</button>
+    </form>
+  </section>
+
+  <script>
+    const input = document.getElementById('resumes');
+    const fileList = document.getElementById('file-list');
+    input.addEventListener('change', () => {
+      fileList.innerHTML = '';
+      Array.from(input.files).forEach(f => {
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        item.textContent = f.name;
+        fileList.appendChild(item);
+      });
+    });
+  </script>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Parsed Candidates{% endblock %}
+
+{% block content %}
+  <section class="results-header">
+    <h1>Parsed Candidates ({{ candidates|length }})</h1>
+    {% if candidates %}
+      <a class="btn btn-secondary" href="{{ url_for('export_csv') }}">Export CSV</a>
+    {% endif %}
+  </section>
+
+  {% if not candidates %}
+    <div class="empty-state">
+      <p>No resumes parsed yet.</p>
+      <a class="btn btn-primary" href="{{ url_for('index') }}">Upload resumes</a>
+    </div>
+  {% else %}
+    <div class="candidate-list">
+      {% for cid, c in candidates.items() %}
+        {% set f = c.fields %}
+        {% set conf = c.confidence %}
+        <div class="candidate-card">
+          <div class="candidate-summary" onclick="toggleCard('{{ cid }}')">
+            <div>
+              <strong>{{ f.name or 'Unknown name' }}</strong>
+              <span class="muted">{{ f.email or 'no email found' }}</span>
+            </div>
+            <div class="badges">
+              {% for key, status in conf.items() %}
+                {% if status == 'not_found' %}
+                  <span class="badge badge-warning" title="{{ key }} not found">{{ key }}</span>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="candidate-detail" id="detail-{{ cid }}" style="display:none;">
+            <form action="{{ url_for('update', candidate_id=cid) }}" method="post" class="edit-form">
+              <div class="form-grid">
+                <label>Name
+                  <input type="text" name="name" value="{{ f.name or '' }}">
+                </label>
+                <label>Email
+                  <input type="text" name="email" value="{{ f.email or '' }}">
+                </label>
+                <label>Phone
+                  <input type="text" name="phone" value="{{ f.phone or '' }}">
+                </label>
+                <label>Location
+                  <input type="text" name="location" value="{{ f.location or '' }}">
+                </label>
+                <label>LinkedIn
+                  <input type="text" name="linkedin" value="{{ f.linkedin or '' }}">
+                </label>
+                <label>Portfolio
+                  <input type="text" name="portfolio" value="{{ f.portfolio or '' }}">
+                </label>
+              </div>
+
+              <label class="full-width">Summary
+                <textarea name="summary" rows="2">{{ f.summary or '' }}</textarea>
+              </label>
+
+              <label class="full-width">Skills (comma-separated)
+                <textarea name="skills" rows="2">{{ f.skills|join(', ') }}</textarea>
+              </label>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+              </div>
+            </form>
+
+            <div class="readonly-block">
+              <h4>Experience</h4>
+              {% if f.experience %}
+                <ul>
+                  {% for job in f.experience %}
+                    <li>
+                      <strong>{{ job.title or 'Unknown title' }}</strong>
+                      {% if job.company %} — {{ job.company }}{% endif %}
+                      {% if job.start_date or job.end_date %}
+                        <br><span class="muted">{{ job.start_date or '?' }} – {{ job.end_date or '?' }}</span>
+                      {% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="muted">Not found</p>
+              {% endif %}
+
+              <h4>Education</h4>
+              {% if f.education %}
+                <ul>
+                  {% for edu in f.education %}
+                    <li>
+                      {{ edu.degree or 'Unknown degree' }}
+                      {% if edu.institution %} — {{ edu.institution }}{% endif %}
+                      {% if edu.graduation_date %} ({{ edu.graduation_date }}){% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="muted">Not found</p>
+              {% endif %}
+
+              <h4>Certifications</h4>
+              {% if f.certifications %}
+                <ul>{% for cert in f.certifications %}<li>{{ cert }}</li>{% endfor %}</ul>
+              {% else %}
+                <p class="muted">Not found</p>
+              {% endif %}
+            </div>
+
+            <div class="form-actions">
+              <a class="btn btn-secondary" href="{{ url_for('export_json', candidate_id=cid) }}">Download JSON</a>
+              <form action="{{ url_for('delete', candidate_id=cid) }}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-danger"
+                        onclick="return confirm('Remove this candidate?')">Delete</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <script>
+    function toggleCard(cid) {
+      const el = document.getElementById('detail-' + cid);
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+  </script>
+{% endblock %}
